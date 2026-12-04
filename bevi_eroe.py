@@ -1,32 +1,20 @@
 #!/usr/bin/python3
 from pathlib import Path
-import random
 import sys
 
 import gi
+
+from promemoria import (
+    MASSIMO_MINUTI, MILLISECONDI_AL_MINUTO, RISORSE, leggi_intervallo, prossima_vignetta,
+)
 
 gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("Gtk", "3.0")
 from gi.repository import GdkPixbuf, Gio, GLib, Gtk
 
 
-RISORSE = Path(__file__).resolve().parent / "illustrazioni"
 SUONO = "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga"
 PREFERENZE = Path(GLib.get_user_config_dir()) / "bevi-eroe" / "intervallo"
-MILLISECONDI_AL_MINUTO = 60 * 1000
-MASSIMO_MINUTI = GLib.MAXUINT // MILLISECONDI_AL_MINUTO
-VIGNETTE = (
-    ("gatto.png", "Obiezione! Quel bicchiere è ancora pieno."),
-    ("cactus.png", "Bevo anche io. E sono un cactus!"),
-    ("goccia.png", "Il mio superpotere? Ricordarmi di bere."),
-    ("polpo.png", "Otto braccia, zero scuse."),
-    ("pinguino.png", "Acqua della casa. La casa è un igloo."),
-    ("drago.png", "Il toast è cotto. Anch’io, quasi."),
-    ("bradipo.png", "Sto arrivando. Il bicchiere mi aspetta."),
-    ("robot.png", "Batteria all’1%. Inserire un sorso."),
-    ("anatra.png", "Capitano, bicchiere a dritta!"),
-    ("aliena.png", "Portatemi dal vostro rubinetto."),
-)
 STILE = b"""
 #promemoria { background: transparent; }
 #fumetto {
@@ -62,14 +50,7 @@ class Promemoria(Gtk.Application):
         self.vignette_rimanenti = []
         self.ultima_vignetta = None
         self.timer = None
-        self.minuti = 15
-        try:
-            minuti = int(PREFERENZE.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            pass
-        else:
-            if 1 <= minuti <= MASSIMO_MINUTI:
-                self.minuti = minuti
+        self.minuti = leggi_intervallo(PREFERENZE)
 
     def do_activate(self):
         if self.finestra is not None:
@@ -181,15 +162,7 @@ class Promemoria(Gtk.Application):
         self.tray.set_tooltip_text(f"Bevi, eroe! · Ogni {self.minuti} min")
 
     def avvisa(self, _voce=None):
-        if not self.vignette_rimanenti:
-            self.vignette_rimanenti = list(VIGNETTE)
-            random.shuffle(self.vignette_rimanenti)
-            if self.vignette_rimanenti[-1] == self.ultima_vignetta:
-                indice = random.randrange(len(self.vignette_rimanenti) - 1)
-                self.vignette_rimanenti[-1], self.vignette_rimanenti[indice] = (
-                    self.vignette_rimanenti[indice], self.vignette_rimanenti[-1]
-                )
-        self.ultima_vignetta = self.vignette_rimanenti.pop()
+        self.ultima_vignetta = prossima_vignetta(self.vignette_rimanenti, self.ultima_vignetta)
         file, battuta = self.ultima_vignetta
         self.vignetta.set_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file(str(RISORSE / file)))
         self.didascalia.set_text(battuta)

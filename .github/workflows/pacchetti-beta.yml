@@ -1,0 +1,61 @@
+name: Pacchetti beta
+
+on:
+  push:
+    tags: ['v*-beta.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pacchetto:
+    name: ${{ matrix.piattaforma }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - piattaforma: Windows-x64
+            runner: windows-2022
+          - piattaforma: Linux-x86_64
+            runner: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Dipendenze Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libpulse0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libwayland-client0 libwayland-cursor0 libwayland-egl1
+      - name: Dipendenze Python
+        run: python -m pip install -r requirements-qt.txt pyinstaller==6.22.3
+      - name: Verifica promemoria
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest -v test_bevi_eroe_qt
+      - name: Crea e verifica il pacchetto Windows
+        if: runner.os == 'Windows'
+        run: |
+          python -m PyInstaller --noconfirm --onedir --windowed --name Bevi-Eroe --icon risorse/goccia.ico --add-data illustrazioni:illustrazioni --add-data risorse:risorse bevi_eroe_qt.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $app = Start-Process dist/Bevi-Eroe/Bevi-Eroe.exe -PassThru
+          if ($app.WaitForExit(3000)) { throw "L'app si è chiusa durante l'avvio." }
+          Stop-Process -Id $app.Id
+          Copy-Item README.md, LICENZE.md dist/Bevi-Eroe/
+          Compress-Archive -Path dist/Bevi-Eroe -DestinationPath Bevi-Eroe-Windows-x64.zip
+      - name: Crea il pacchetto Linux
+        if: runner.os == 'Linux'
+        run: |
+          python -m PyInstaller --noconfirm --onedir --name Bevi-Eroe --add-data illustrazioni:illustrazioni --add-data risorse:risorse bevi_eroe_qt.py
+          test -f dist/Bevi-Eroe/_internal/PySide6/Qt/plugins/platforms/libqwayland-generic.so
+          cp README.md LICENZE.md dist/Bevi-Eroe/
+          tar -czf Bevi-Eroe-Linux-x86_64.tar.gz -C dist Bevi-Eroe
+      - name: Carica il pacchetto
+        uses: actions/upload-artifact@v7
+        with:
+          name: Bevi-Eroe-${{ matrix.piattaforma }}
+          path: Bevi-Eroe-${{ matrix.piattaforma }}.*
+          if-no-files-found: error

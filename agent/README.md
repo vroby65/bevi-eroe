@@ -1,9 +1,11 @@
 # Bevi, eroe!
 
-Promemoria personale per i desktop Openbox con AI Bar e MATE su X11. Usa Python di sistema, GTK 3 tramite PyGObject, il tray XEmbed e `paplay` con il segnale di sistema `message-new-instant.oga`.
+Promemoria per Openbox con AI Bar e MATE su X11, Windows e Linux Wayland. L’edizione X11 usa Python di sistema, GTK 3 tramite PyGObject, il vassoio XEmbed e `paplay` con il segnale di sistema `message-new-instant.oga`. La beta per Windows e Wayland usa PySide6, il vassoio nativo di Windows o StatusNotifierItem e la riproduzione audio di Qt.
 
-- `bevi_eroe.py` contiene il timer, la finestra, l’icona e le battute delle vignette. È il punto di ingresso.
+- `bevi_eroe.py` è il punto di ingresso dell’edizione X11. `bevi_eroe_qt.py` avvia la beta dalla cartella del progetto con `python bevi_eroe_qt.py` dopo aver installato `requirements-qt.txt` in un ambiente virtuale.
+- `promemoria.py` contiene il catalogo delle vignette, la loro rotazione e la lettura delle preferenze, condivisi dalle due edizioni.
 - `illustrazioni/` contiene i dieci pannelli e l’icona della goccia. I pannelli hanno la stessa dimensione per mantenere stabile il layout.
+- `risorse/` contiene il segnale audio della beta, il carattere del popup, l’icona per l’eseguibile Windows e i testi delle licenze.
 - `test_bevi_eroe.py` verifica il timer predefinito, il cambio di intervallo dal menu, il salvataggio, l’ordine casuale delle vignette senza ripetizioni consecutive, la richiesta di riproduzione audio e la chiusura del popup con «ok bevo».
 - `installa` copia lo script e le immagini in `~/.local/share/bevi-eroe` o nell’equivalente percorso XDG. Il collegamento `~/.local/bin/bevi-eroe` punta allo script installato. L’avvio al login usa `~/.config/autostart/bevi-eroe.desktop` o l’equivalente percorso XDG, con quel collegamento come `Exec`.
 
@@ -12,10 +14,13 @@ L’identificatore D-Bus di `Gtk.Application` mantiene una sola istanza nella se
 Esegui il test dalla radice del progetto.
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 NO_AT_BRIDGE=1 GIO_USE_VFS=local xvfb-run -a dbus-run-session -- /usr/bin/python3 -m unittest -v
+PYTHONDONTWRITEBYTECODE=1 NO_AT_BRIDGE=1 GIO_USE_VFS=local xvfb-run -a dbus-run-session -- /usr/bin/python3 -m unittest -v test_bevi_eroe
+QT_QPA_PLATFORM=offscreen python -m unittest -v test_bevi_eroe_qt
 ```
 
 Nella sessione grafica, verifica che sia visibile la goccia nella tray. Fai clic e scegli «Intervallo» per controllare i minuti. Seleziona «Mostra vignetta» per sentire il segnale e verificare «ok bevo». Su Openbox usa `/usr/lib/x86_64-linux-gnu/openbox-xdg-autostart --list Openbox` per verificare la voce abilitata «Bevi, eroe!».
+
+La beta si avvia manualmente. L’edizione Qt usa un blocco per account e condivide il file dell’intervallo con l’edizione GTK su Linux. Durante le prove va tenuta aperta una sola edizione. Il flusso GitHub Actions `Pacchetti beta` esegue i test Qt e crea gli archivi portatili ai tag `v*-beta.*`.
 
 Aggiorna questa guida quando cambiano dipendenze, punti di ingresso, risorse o comandi di verifica.
 

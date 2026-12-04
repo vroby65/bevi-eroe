@@ -24,6 +24,7 @@ if (( ${#mancanti[@]} )); then
 fi
 
 mkdir -p -- "$dati/illustrazioni" "$(dirname -- "$comando")" "$autostart"
+install -m 644 -- "$origine/promemoria.py" "$dati/promemoria.py"
 install -m 755 -- "$origine/bevi_eroe.py" "$dati/bevi_eroe.py"
 install -m 644 -t "$dati/illustrazioni" -- "$origine"/illustrazioni/*.png
 ln -sfnT -- "$dati/bevi_eroe.py" "$comando"

@@ -3,7 +3,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from bevi_eroe import GLib, Gtk, Promemoria, VIGNETTE
+from bevi_eroe import GLib, Gtk, Promemoria
+from promemoria import VIGNETTE
 
 
 class PromemoriaTest(unittest.TestCase):

@@ -8,7 +8,29 @@
 
 **Bevi, eroe!** è il promemoria per chi si siede al computer «solo cinque minuti» e ritrova il bicchiere ancora pieno due ore dopo. Ogni **15 minuti** suona e fa comparire una delle dieci vignette, in ordine casuale e senza ripetizioni consecutive.
 
-## 🚀 Installa il promemoria
+## Prova la beta su Windows e Linux Wayland
+
+Scarica il pacchetto per il tuo sistema dalla [pagina delle versioni su GitHub](https://github.com/vroby65/bevi-eroe/releases). I pacchetti sono portatili e includono Python e Qt.
+
+| Sistema | Pacchetto | Come avviarlo |
+| --- | --- | --- |
+| Windows a 64 bit | `Bevi-Eroe-Windows-x64.zip` | Estrai tutto lo ZIP e apri `Bevi-Eroe.exe` nella cartella estratta. |
+| Linux x86_64 con Wayland | `Bevi-Eroe-Linux-x86_64.tar.gz` | Estrai l’archivio e avvia l’eseguibile `Bevi-Eroe` dalla cartella estratta. |
+
+**Windows.** Cerca la goccia nell’area di notifica accanto all’orologio. Se non è visibile, apri il riquadro delle icone nascoste con la freccia verso l’alto.
+
+**Wayland.** Su KDE Plasma cerca la goccia nel vassoio di sistema. Su GNOME serve l’estensione [AppIndicator e KStatusNotifierItem](https://extensions.gnome.org/extension/615/appindicator-support/). Sugli altri desktop il pannello deve supportare StatusNotifierItem. Se il pannello non ha un’area di notifica compatibile, l’app mostra una piccola finestra con il menu della goccia. Il desktop decide dove mostrare il promemoria e quando portarlo in primo piano.
+
+La beta si avvia manualmente. Se usi già l’edizione X11, chiudila dal menu della goccia prima di provare la beta, così ricevi un solo promemoria. Su Linux la beta ritrova l’intervallo già salvato dall’edizione X11.
+
+### Cosa provare
+
+1. Apri **Mostra vignetta** dal menu della goccia. Controlla che l’illustrazione e la battuta siano leggibili, ascolta il suono e chiudi il promemoria con **ok bevo**.
+2. Imposta un intervallo di **1 minuto** e aspetta il promemoria. Chiudi l’app con **Esci**, riaprila e verifica che abbia ricordato l’intervallo.
+
+Se trovi un problema, [apri una segnalazione su GitHub](https://github.com/vroby65/bevi-eroe/issues/new). Indica la versione di Bevi, eroe!, il sistema operativo e, su Linux, l’ambiente desktop. Aggiungi i passaggi per riprodurlo e, se serve, una schermata.
+
+## Installa l’edizione X11
 
 Usa una sessione X11 con un’area di notifica compatibile con XEmbed, come MATE o Openbox con AI Bar. Lo script è pensato per Linux Mint, Ubuntu e Debian.
 
@@ -20,7 +42,7 @@ cd bevi-eroe
 
 Lo script usa `sudo` per installare eventuali dipendenze di sistema e installa l’app nel tuo account. Bevi, eroe! si avvia al prossimo accesso. Per avviarlo subito, esegui `~/.local/bin/bevi-eroe`.
 
-## 💧 La goccia è il tuo quartier generale
+## Il menu della goccia
 
 Fai clic sulla goccia nell’area di notifica.
 
@@ -30,7 +52,7 @@ Fai clic sulla goccia nell’area di notifica.
 
 Quando arriva il promemoria, prendi il bicchiere e premi **ok bevo** per chiudere la vignetta. Nessuno ti interroga. A parte il gatto, forse.
 
-## 🎭 Quattro rinforzi in azione
+## Quattro rinforzi in azione
 
 <table>
   <tr>
@@ -59,6 +81,8 @@ Quando arriva il promemoria, prendi il bicchiere e premi **ok bevo** per chiuder
   </tr>
 </table>
 
-## Aggiornamento
+## Aggiornamenti
 
-Esegui `git pull` e poi `./installa` dalla cartella del progetto. Se l’app è aperta, esci dal menu della goccia e avviala di nuovo.
+Per aggiornare l’edizione X11, esegui `git pull` e poi `./installa` dalla cartella del progetto. Se l’app è aperta, esci dal menu della goccia e avviala di nuovo.
+
+Per aggiornare la beta, chiudila dal menu della goccia e scarica il pacchetto della nuova versione. I pacchetti includono Qt e PySide6. Consulta le [licenze dei componenti inclusi](LICENZE.md).
