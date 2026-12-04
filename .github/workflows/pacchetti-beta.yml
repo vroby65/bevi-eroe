@@ -69,6 +69,7 @@ jobs:
         run: |
           python -m PyInstaller --noconfirm --onedir --windowed --name Bevi-Eroe \
             --osx-bundle-identifier io.github.vroby65.BeviEroe --icon risorse/goccia.icns \
+            --target-arch "$ARCHITETTURA" \
             --add-data illustrazioni:illustrazioni --add-data risorse:risorse \
             --add-data LICENZE.md:. bevi_eroe_qt.py
           app=dist/Bevi-Eroe.app
@@ -79,7 +80,7 @@ jobs:
           app=verifica-macos/Bevi-Eroe.app
           codesign --verify --deep --strict "$app"
           test "$(plutil -extract LSUIElement raw "$app/Contents/Info.plist")" = true
-          lipo -verify_arch "$ARCHITETTURA" "$app/Contents/MacOS/Bevi-Eroe"
+          lipo "$app/Contents/MacOS/Bevi-Eroe" -verify_arch "$ARCHITETTURA"
           test -r "$app/Contents/Resources/illustrazioni/goccia-tray.png"
           test -r "$app/Contents/Resources/risorse/promemoria.wav"
           "$app/Contents/MacOS/Bevi-Eroe" &
