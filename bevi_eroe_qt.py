@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 
 from promemoria import (
     MASSIMO_MINUTI, MILLISECONDI_AL_MINUTO, RADICE, RISORSE, leggi_intervallo, prossima_vignetta,
+    tooltip_prossima_bevuta,
 )
 
 
@@ -116,6 +117,9 @@ class Promemoria:
         self.timer.setTimerType(Qt.TimerType.PreciseTimer)
         self.timer.timeout.connect(self.scadenza)
         self.reimposta_timer()
+        self.timer_tooltip = QTimer()
+        self.timer_tooltip.timeout.connect(self.aggiorna_tooltip)
+        self.timer_tooltip.start(1000)
 
     def mostra_menu(self, motivo):
         if motivo == QSystemTrayIcon.ActivationReason.Trigger:
@@ -147,9 +151,14 @@ class Promemoria:
 
     def reimposta_timer(self):
         self.voce_intervallo.setText(f"Intervallo · {self.minuti} min…")
-        self.tray.setToolTip(f"{NOME} · Ogni {self.minuti} min")
         self.tempo_rimanente = self.minuti * MILLISECONDI_AL_MINUTO
         self.attendi()
+        self.aggiorna_tooltip()
+
+    def aggiorna_tooltip(self):
+        millisecondi = self.tempo_rimanente + max(0, self.timer.remainingTime())
+        secondi = (millisecondi + 999) // 1000
+        self.tray.setToolTip(tooltip_prossima_bevuta(secondi))
 
     def attendi(self):
         durata = min(self.tempo_rimanente, LIMITE_QTIMER)

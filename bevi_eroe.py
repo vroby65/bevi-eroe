@@ -6,6 +6,7 @@ import gi
 
 from promemoria import (
     MASSIMO_MINUTI, MILLISECONDI_AL_MINUTO, RISORSE, leggi_intervallo, prossima_vignetta,
+    tooltip_prossima_bevuta,
 )
 
 gi.require_version("GdkPixbuf", "2.0")
@@ -105,6 +106,7 @@ class Promemoria(Gtk.Application):
             self.menu.append(voce)
         self.menu.show_all()
         self.reimposta_timer()
+        GLib.timeout_add_seconds(1, self.aggiorna_tooltip)
 
     def mostra_menu(self, icona, tasto=0, ora=0):
         self.menu.popup(None, None, Gtk.StatusIcon.position_menu, icona,
@@ -159,7 +161,14 @@ class Promemoria(Gtk.Application):
             GLib.source_remove(self.timer)
         self.timer = GLib.timeout_add(self.minuti * MILLISECONDI_AL_MINUTO, self.avvisa)
         self.voce_intervallo.set_label(f"Intervallo · {self.minuti} min…")
-        self.tray.set_tooltip_text(f"Bevi, eroe! · Ogni {self.minuti} min")
+        self.aggiorna_tooltip()
+
+    def aggiorna_tooltip(self):
+        fonte = GLib.MainContext.default().find_source_by_id(self.timer)
+        microsecondi = fonte.get_ready_time() - GLib.get_monotonic_time()
+        secondi = (microsecondi + 999_999) // 1_000_000
+        self.tray.set_tooltip_text(tooltip_prossima_bevuta(secondi))
+        return GLib.SOURCE_CONTINUE
 
     def avvisa(self, _voce=None):
         self.ultima_vignetta = prossima_vignetta(self.vignette_rimanenti, self.ultima_vignetta)

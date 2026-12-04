@@ -28,6 +28,7 @@ class PromemoriaQtTest(unittest.TestCase):
         self.app = Promemoria(self.preferenze)
         self.addCleanup(self.app.finestra.close)
         self.addCleanup(self.app.timer.stop)
+        self.addCleanup(self.app.timer_tooltip.stop)
         self.addCleanup(self.app.tray.hide)
         self.suono = self.enterContext(patch.object(self.app.suono, "play"))
 
@@ -36,7 +37,7 @@ class PromemoriaQtTest(unittest.TestCase):
         self.assertFalse(self.app.finestra.isVisible())
         self.assertEqual(self.app.pulsante.text(), "ok bevo")
         self.assertFalse(self.app.tray.icon().isNull())
-        self.assertIn("15 min", self.app.tray.toolTip())
+        self.assertIn("Prossima bevuta tra 15 min 00 s", self.app.tray.toolTip())
         with patch.object(self.app.menu, "popup") as popup:
             self.app.tray.activated.emit(QSystemTrayIcon.ActivationReason.Trigger)
             if sys.platform == "darwin":
@@ -74,6 +75,7 @@ class PromemoriaQtTest(unittest.TestCase):
         with patch("bevi_eroe_qt.sys.platform", "darwin"):
             app = Promemoria(self.preferenze)
             self.addCleanup(app.timer.stop)
+            self.addCleanup(app.timer_tooltip.stop)
             self.addCleanup(app.tray.hide)
             self.assertIs(app.tray.contextMenu(), app.menu)
             with patch.object(app.menu, "popup") as popup:
@@ -96,7 +98,7 @@ class PromemoriaQtTest(unittest.TestCase):
         self.assertEqual(self.preferenze.read_text(encoding="utf-8"), "7\n")
         self.assertEqual(self.app.timer.interval(), 7 * 60 * 1000)
         self.assertIn("7 min", imposta.text())
-        self.assertIn("7 min", self.app.tray.toolTip())
+        self.assertIn("Prossima bevuta tra 7 min 00 s", self.app.tray.toolTip())
 
         imposta.trigger()
         self.assertEqual(self.app.dialogo.intValue(), 7)
@@ -111,11 +113,20 @@ class PromemoriaQtTest(unittest.TestCase):
             self.app.minuti = 71582
             self.app.reimposta_timer()
             self.assertEqual(self.app.timer.interval(), 2**31 - 1)
+            self.assertIn("Prossima bevuta tra 71582 min 00 s", self.app.tray.toolTip())
             self.app.timer.timeout.emit()
             self.assertEqual(self.app.timer.interval(), 71582 * 60 * 1000 - (2**31 - 1))
             avvisa.assert_not_called()
             self.app.timer.timeout.emit()
             avvisa.assert_called_once()
+
+    def test_tooltip_si_aggiorna_con_il_tempo_rimanente(self):
+        with patch.object(self.app.timer, "remainingTime", return_value=248_500):
+            self.app.timer_tooltip.timeout.emit()
+            self.assertIn("Prossima bevuta tra 4 min 09 s", self.app.tray.toolTip())
+
+        self.app.timer.timeout.emit()
+        self.assertIn("Prossima bevuta tra 15 min 00 s", self.app.tray.toolTip())
 
 
 if __name__ == "__main__":

@@ -28,6 +28,11 @@ def leggi_intervallo(percorso):
     return minuti if 1 <= minuti <= MASSIMO_MINUTI else 15
 
 
+def tooltip_prossima_bevuta(secondi):
+    minuti, secondi = divmod(max(0, secondi), 60)
+    return f"Bevi, eroe! · Prossima bevuta tra {minuti} min {secondi:02d} s"
+
+
 def prossima_vignetta(rimanenti, ultima):
     if not rimanenti:
         rimanenti.extend(VIGNETTE)
