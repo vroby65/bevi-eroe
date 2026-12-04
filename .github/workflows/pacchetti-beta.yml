@@ -32,6 +32,8 @@ jobs:
           sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libpulse0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libwayland-client0 libwayland-cursor0 libwayland-egl1
       - name: Dipendenze Python
         run: python -m pip install -r requirements-qt.txt pyinstaller==6.22.3
+      - name: Includi la licenza di Python
+        run: python -c "from platform import python_version; from urllib.request import urlretrieve; urlretrieve(f'https://raw.githubusercontent.com/python/cpython/v{python_version()}/LICENSE', 'risorse/LICENSE-Python.txt')"
       - name: Verifica promemoria
         env:
           QT_QPA_PLATFORM: offscreen
