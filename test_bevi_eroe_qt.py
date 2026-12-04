@@ -1,10 +1,11 @@
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 try:
-    from PySide6.QtCore import QCoreApplication
+    from PySide6.QtCore import QCoreApplication, Qt
     from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 except ModuleNotFoundError as errore:
     if errore.name != "PySide6":
@@ -38,7 +39,10 @@ class PromemoriaQtTest(unittest.TestCase):
         self.assertIn("15 min", self.app.tray.toolTip())
         with patch.object(self.app.menu, "popup") as popup:
             self.app.tray.activated.emit(QSystemTrayIcon.ActivationReason.Trigger)
-            popup.assert_called_once()
+            if sys.platform == "darwin":
+                popup.assert_not_called()
+            else:
+                popup.assert_called_once()
 
         ordine = VIGNETTE[1:] + VIGNETTE[:1]
         ordini = iter((ordine[::-1], ordine))
@@ -65,6 +69,23 @@ class PromemoriaQtTest(unittest.TestCase):
         self.assertEqual(didascalie[:-1], [battuta for _, battuta in ordine])
         self.assertEqual(didascalie[-1], ordine[0][1])
         self.assertEqual(self.suono.call_count, len(VIGNETTE) + 1)
+
+    def test_su_macos_usa_il_menu_nativo_e_mostra_la_vignetta_in_background(self):
+        with patch("bevi_eroe_qt.sys.platform", "darwin"):
+            app = Promemoria(self.preferenze)
+            self.addCleanup(app.timer.stop)
+            self.addCleanup(app.tray.hide)
+            self.assertIs(app.tray.contextMenu(), app.menu)
+            with patch.object(app.menu, "popup") as popup:
+                app.tray.activated.emit(QSystemTrayIcon.ActivationReason.Trigger)
+                popup.assert_not_called()
+            self.assertTrue(app.finestra.testAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow))
+
+        if self.qt.platformName() == "cocoa":
+            self.assertTrue(app.tray.isSystemTrayAvailable())
+            app.tray.show()
+            QCoreApplication.processEvents()
+            self.assertTrue(app.tray.isVisible())
 
     def test_intervallo_salvato_e_compatibile_con_le_preferenze_x11(self):
         imposta = self.app.menu.actions()[0]

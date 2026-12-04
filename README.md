@@ -8,16 +8,20 @@
 
 **Bevi, eroe!** è il promemoria per chi si siede al computer «solo cinque minuti» e ritrova il bicchiere ancora pieno due ore dopo. Ogni **15 minuti** suona e fa comparire una delle dieci vignette, in ordine casuale e senza ripetizioni consecutive.
 
-## Prova la beta su Windows e Linux Wayland
+## Prova la beta su Windows, macOS e Linux Wayland
 
 Scarica il pacchetto per il tuo sistema dalla [pagina delle versioni su GitHub](https://github.com/vroby65/bevi-eroe/releases). I pacchetti sono portatili e includono Python e Qt.
 
 | Sistema | Pacchetto | Come avviarlo |
 | --- | --- | --- |
 | Windows a 64 bit | `Bevi-Eroe-Windows-x64.zip` | Estrai tutto lo ZIP e apri `Bevi-Eroe.exe` nella cartella estratta. |
+| macOS con chip Apple (serie M) | `Bevi-Eroe-macOS-Apple-Silicon.zip` | Estrai lo ZIP e apri `Bevi-Eroe.app`. |
+| macOS con processore Intel | `Bevi-Eroe-macOS-Intel.zip` | Estrai lo ZIP e apri `Bevi-Eroe.app`. |
 | Linux x86_64 con Wayland | `Bevi-Eroe-Linux-x86_64.tar.gz` | Estrai l’archivio e avvia l’eseguibile `Bevi-Eroe` dalla cartella estratta. |
 
 **Windows.** Cerca la goccia nell’area di notifica accanto all’orologio. Se non è visibile, apri il riquadro delle icone nascoste con la freccia verso l’alto.
+
+**macOS.** Cerca la goccia nella barra dei menu in alto. Per scegliere il pacchetto, controlla il chip o il processore in ** → Informazioni su questo Mac**. La beta ha una firma locale e può mostrare un avviso al primo avvio, perché manca la notarizzazione Apple. Se hai scaricato l’app da questa pagina e vuoi aprirla, trovi **Apri comunque** in **Impostazioni di Sistema → Privacy e sicurezza** dopo il primo tentativo. [Guida Apple all’apertura delle app su Mac](https://support.apple.com/it-it/102445)
 
 **Wayland.** Su KDE Plasma cerca la goccia nel vassoio di sistema. Su GNOME serve l’estensione [AppIndicator e KStatusNotifierItem](https://extensions.gnome.org/extension/615/appindicator-support/). Sugli altri desktop il pannello deve supportare StatusNotifierItem. Se il pannello non ha un’area di notifica compatibile, l’app mostra una piccola finestra con il menu della goccia. Il desktop decide dove mostrare il promemoria e quando portarlo in primo piano.
 

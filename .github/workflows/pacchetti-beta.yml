@@ -20,6 +20,12 @@ jobs:
             runner: windows-2022
           - piattaforma: Linux-x86_64
             runner: ubuntu-22.04
+          - piattaforma: macOS-Apple-Silicon
+            runner: macos-15
+            architettura: arm64
+          - piattaforma: macOS-Intel
+            runner: macos-15-intel
+            architettura: x86_64
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -36,7 +42,7 @@ jobs:
         run: python -c "from platform import python_version; from urllib.request import urlretrieve; urlretrieve(f'https://raw.githubusercontent.com/python/cpython/v{python_version()}/LICENSE', 'risorse/LICENSE-Python.txt')"
       - name: Verifica promemoria
         env:
-          QT_QPA_PLATFORM: offscreen
+          QT_QPA_PLATFORM: ${{ runner.os == 'macOS' && 'cocoa' || 'offscreen' }}
         run: python -m unittest -v test_bevi_eroe_qt
       - name: Crea e verifica il pacchetto Windows
         if: runner.os == 'Windows'
@@ -55,9 +61,67 @@ jobs:
           test -f dist/Bevi-Eroe/_internal/PySide6/Qt/plugins/platforms/libqwayland-generic.so
           cp README.md LICENZE.md dist/Bevi-Eroe/
           tar -czf Bevi-Eroe-Linux-x86_64.tar.gz -C dist Bevi-Eroe
+      - name: Crea e verifica il pacchetto macOS
+        if: runner.os == 'macOS'
+        env:
+          ARCHITETTURA: ${{ matrix.architettura }}
+          ARCHIVIO: Bevi-Eroe-${{ matrix.piattaforma }}.zip
+        run: |
+          python -m PyInstaller --noconfirm --onedir --windowed --name Bevi-Eroe \
+            --osx-bundle-identifier io.github.vroby65.BeviEroe --icon risorse/goccia.icns \
+            --add-data illustrazioni:illustrazioni --add-data risorse:risorse \
+            --add-data LICENZE.md:. bevi_eroe_qt.py
+          app=dist/Bevi-Eroe.app
+          plutil -insert LSUIElement -bool YES "$app/Contents/Info.plist"
+          codesign --force --sign - "$app"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$ARCHIVIO"
+          ditto -x -k "$ARCHIVIO" verifica-macos
+          app=verifica-macos/Bevi-Eroe.app
+          codesign --verify --deep --strict "$app"
+          test "$(plutil -extract LSUIElement raw "$app/Contents/Info.plist")" = true
+          lipo -verify_arch "$ARCHITETTURA" "$app/Contents/MacOS/Bevi-Eroe"
+          test -r "$app/Contents/Resources/illustrazioni/goccia-tray.png"
+          test -r "$app/Contents/Resources/risorse/promemoria.wav"
+          "$app/Contents/MacOS/Bevi-Eroe" &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          sleep 4
+          kill -0 "$pid"
       - name: Carica il pacchetto
         uses: actions/upload-artifact@v7
         with:
           name: Bevi-Eroe-${{ matrix.piattaforma }}
           path: Bevi-Eroe-${{ matrix.piattaforma }}.*
           if-no-files-found: error
+
+  pubblica:
+    name: Pubblica la prerelease
+    needs: pacchetto
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Cerca la prerelease in bozza
+        id: bozza
+        run: |
+          if [[ $(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft) == true ]]; then
+            echo 'presente=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v8
+        if: steps.bozza.outputs.presente == 'true'
+        with:
+          pattern: Bevi-Eroe-*
+          path: pacchetti
+          merge-multiple: true
+      - name: Carica gli archivi e pubblica
+        if: steps.bozza.outputs.presente == 'true'
+        run: |
+          gh release upload "$GITHUB_REF_NAME" \
+            pacchetti/Bevi-Eroe-Windows-x64.zip pacchetti/Bevi-Eroe-Linux-x86_64.tar.gz \
+            pacchetti/Bevi-Eroe-macOS-Apple-Silicon.zip pacchetti/Bevi-Eroe-macOS-Intel.zip \
+            --clobber
+          gh release edit "$GITHUB_REF_NAME" --draft=false

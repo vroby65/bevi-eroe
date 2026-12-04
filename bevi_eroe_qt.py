@@ -66,6 +66,8 @@ class Promemoria:
         self.finestra.setWindowTitle(NOME)
         self.finestra.setWindowIcon(self.icona)
         self.finestra.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        if sys.platform == "darwin":
+            self.finestra.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)
         bordo = QVBoxLayout(self.finestra)
         bordo.setContentsMargins(0, 0, 0, 0)
         fumetto = QWidget()
@@ -104,7 +106,8 @@ class Promemoria:
         self.menu.addAction("Esci", QApplication.quit)
         self.tray = QSystemTrayIcon(self.icona)
         self.tray.setContextMenu(self.menu)
-        self.tray.activated.connect(self.mostra_menu)
+        if sys.platform != "darwin":
+            self.tray.activated.connect(self.mostra_menu)
 
         self.suono = QSoundEffect()
         self.suono.setSource(QUrl.fromLocalFile(str(RADICE / "risorse" / "promemoria.wav")))
@@ -166,7 +169,7 @@ class Promemoria:
         self.vignetta.setPixmap(QPixmap(str(RISORSE / file)))
         self.didascalia.setText(battuta)
         self.finestra.adjustSize()
-        if sys.platform == "win32":
+        if sys.platform in ("win32", "darwin"):
             schermo = QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen()
             self.finestra.move(schermo.availableGeometry().center() - self.finestra.rect().center())
         self.finestra.show()
