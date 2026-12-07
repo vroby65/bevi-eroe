@@ -92,7 +92,10 @@ class Promemoria(Gtk.Application):
         )
         contenuto.show_all()
 
-        self.tray = Gtk.StatusIcon.new_from_file(icona)
+        self.icona_tray = GdkPixbuf.Pixbuf.new_from_file(icona)
+        self.icona_tray_sospesa = self.icona_tray.copy()
+        self.icona_tray.saturate_and_pixelate(self.icona_tray_sospesa, 0, False)
+        self.tray = Gtk.StatusIcon.new_from_pixbuf(self.icona_tray)
         self.tray.set_title("Bevi, eroe!")
         self.tray.connect("activate", self.mostra_menu)
         self.tray.connect("popup-menu", self.mostra_menu)
@@ -185,6 +188,7 @@ class Promemoria(Gtk.Application):
                                                - GLib.get_monotonic_time())
             self.ferma_timer()
             self.voce_pausa.set_label("Riprendi")
+            self.tray.set_from_pixbuf(self.icona_tray_sospesa)
         else:
             self.avvia_timer()
             # Solo la prima scadenza usa il tempo congelato.
@@ -193,6 +197,7 @@ class Promemoria(Gtk.Application):
             )
             self.microsecondi_in_pausa = None
             self.voce_pausa.set_label("Sospendi")
+            self.tray.set_from_pixbuf(self.icona_tray)
         self.aggiorna_tooltip()
 
     def aggiorna_tooltip(self):

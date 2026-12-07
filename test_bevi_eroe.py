@@ -102,8 +102,19 @@ class PromemoriaTest(unittest.TestCase):
         _, anteprima, pausa, _ = app.menu.get_children()
         timer_iniziale = app.timer
         app.fonte_timer().set_ready_time(GLib.get_monotonic_time() + 248_500_000)
+        originale = app.tray.get_pixbuf()
         pausa.activate()
         self.assertEqual(pausa.get_label(), "Riprendi")
+        grigia = app.tray.get_pixbuf()
+        self.assertNotEqual(grigia.get_pixels(), originale.get_pixels())
+        colorati = originale.get_pixels()
+        grigi = grigia.get_pixels()
+        for y in range(grigia.get_height()):
+            for x in range(grigia.get_width()):
+                i = y * grigia.get_rowstride() + 4 * x
+                r, g, b, alfa = grigi[i:i+4]
+                self.assertEqual((r, g, b), (r, r, r))
+                self.assertEqual(alfa, colorati[y * originale.get_rowstride() + 4 * x + 3])
         self.assertIsNone(app.timer)
         self.assertIsNone(GLib.MainContext.default().find_source_by_id(timer_iniziale))
         self.assertIn("Promemoria sospesi", app.tray.get_tooltip_text())
@@ -116,6 +127,7 @@ class PromemoriaTest(unittest.TestCase):
 
         pausa.activate()
         self.assertEqual(pausa.get_label(), "Sospendi")
+        self.assertEqual(app.tray.get_pixbuf().get_pixels(), originale.get_pixels())
         self.assertIn("tra 4 min 09 s", app.tray.get_tooltip_text())
         self.assertNotEqual(app.timer, timer_iniziale)
         app.fonte_timer().set_ready_time(0)

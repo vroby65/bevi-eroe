@@ -2,7 +2,7 @@ from pathlib import Path
 import sys
 
 from PySide6.QtCore import QLockFile, QSaveFile, QStandardPaths, QTimer, QUrl, Qt, QIODevice
-from PySide6.QtGui import QColor, QCursor, QFontDatabase, QIcon, QPixmap
+from PySide6.QtGui import QColor, QCursor, QFontDatabase, QIcon, QImage, QPixmap, qGray
 from PySide6.QtMultimedia import QSoundEffect
 from PySide6.QtWidgets import (
     QApplication, QDialog, QGraphicsDropShadowEffect, QInputDialog, QLabel, QMenu,
@@ -61,7 +61,16 @@ class Promemoria:
         self.ultima_vignetta = None
         self.dialogo = None
         self.sospeso = False
-        self.icona = QIcon(str(RISORSE / "goccia-tray.png"))
+        percorso_icona = str(RISORSE / "goccia-tray.png")
+        self.icona = QIcon(percorso_icona)
+        immagine = QImage(percorso_icona).convertToFormat(QImage.Format.Format_ARGB32)
+        for y in range(immagine.height()):
+            for x in range(immagine.width()):
+                colore = immagine.pixelColor(x, y)
+                grigio = qGray(colore.rgb())
+                colore.setRgb(grigio, grigio, grigio, colore.alpha())
+                immagine.setPixelColor(x, y, colore)
+        self.icona_sospesa = QIcon(QPixmap.fromImage(immagine))
 
         self.finestra = QDialog(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
                                 | Qt.WindowType.WindowStaysOnTopHint)
@@ -163,11 +172,13 @@ class Promemoria:
             self.sospeso = False
             self.attendi()
             self.voce_pausa.setText("Sospendi")
+            self.tray.setIcon(self.icona)
         else:
             self.tempo_rimanente += max(0, self.timer.remainingTime())
             self.sospeso = True
             self.timer.stop()
             self.voce_pausa.setText("Riprendi")
+            self.tray.setIcon(self.icona_sospesa)
         self.aggiorna_tooltip()
 
     def aggiorna_tooltip(self):
@@ -238,6 +249,7 @@ def main():
     contenuto = QVBoxLayout(riserva)
     pulsante = QPushButton(promemoria.icona, NOME)
     pulsante.setMenu(promemoria.menu)
+    promemoria.voce_pausa.triggered.connect(lambda: pulsante.setIcon(promemoria.tray.icon()))
     contenuto.addWidget(pulsante)
     riserva.finished.connect(app.quit)
 

@@ -52,7 +52,7 @@ Lo script usa `sudo` per installare eventuali dipendenze di sistema e installa l
 Fai clic sulla goccia nell’area di notifica.
 
 - **Intervallo** cambia il tempo tra un sorso e l’altro e ricorda la tua scelta.
-- **Sospendi / Riprendi** ferma i promemoria automatici senza chiudere l’app e riparte dal tempo che mancava. Se cambi l’intervallo durante la pausa, alla ripresa parte un conto alla rovescia nuovo. La pausa vale fino a quando chiudi l’app.
+- **Sospendi / Riprendi** ferma i promemoria automatici senza chiudere l’app e riparte dal tempo che mancava. Durante la pausa la goccia diventa grigia. Se cambi l’intervallo durante la pausa, alla ripresa parte un conto alla rovescia nuovo. La pausa vale fino a quando chiudi l’app.
 - **Mostra vignetta** chiama subito un rinforzo, anche in pausa.
 - **Esci** manda la goccia a riposo.
 

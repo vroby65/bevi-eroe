@@ -132,9 +132,19 @@ class PromemoriaQtTest(unittest.TestCase):
     def test_sospendi_e_riprendi_senza_bloccare_la_vignetta_manuale(self):
         intervallo, anteprima, pausa, _ = self.app.menu.actions()
         self.assertIs(pausa, self.app.voce_pausa)
+        chiave_icona = self.app.tray.icon().cacheKey()
+        originale = self.app.tray.icon().pixmap(96, 96).toImage()
         with patch.object(self.app.timer, "remainingTime", return_value=248_500):
             pausa.trigger()
         self.assertEqual(pausa.text(), "Riprendi")
+        self.assertNotEqual(self.app.tray.icon().cacheKey(), chiave_icona)
+        grigia = self.app.tray.icon().pixmap(96, 96).toImage()
+        self.assertEqual(grigia.size(), originale.size())
+        for y in range(grigia.height()):
+            for x in range(grigia.width()):
+                r, g, b, alfa = grigia.pixelColor(x, y).getRgb()
+                self.assertEqual((r, g, b), (r, r, r))
+                self.assertEqual(alfa, originale.pixelColor(x, y).alpha())
         self.assertFalse(self.app.timer.isActive())
         self.assertIn("Promemoria sospesi", self.app.tray.toolTip())
         self.app.timer.timeout.emit()
@@ -147,6 +157,7 @@ class PromemoriaQtTest(unittest.TestCase):
         self.app.pulsante.click()
         pausa.trigger()
         self.assertEqual(pausa.text(), "Sospendi")
+        self.assertEqual(self.app.tray.icon().cacheKey(), chiave_icona)
         self.assertEqual(self.app.timer.interval(), 248_500)
         self.assertIn("tra 4 min 09 s", self.app.tray.toolTip())
         self.app.timer.timeout.emit()
