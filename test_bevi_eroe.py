@@ -33,7 +33,7 @@ class PromemoriaTest(unittest.TestCase):
             app.activate()
             self.addCleanup(app.finestra.destroy)
             self.addCleanup(app.tray.set_visible, False)
-            self.addCleanup(lambda: GLib.source_remove(app.timer))
+            self.addCleanup(app.ferma_timer)
             timer.assert_called_once_with(15 * 60 * 1000, app.avvisa)
             self.assertIn("Prossima bevuta tra 15 min 00 s", app.tray.get_tooltip_text())
             timer_tooltip.assert_called_once()
@@ -51,7 +51,7 @@ class PromemoriaTest(unittest.TestCase):
 
             app.tray.emit("activate")
             mostra_menu.assert_called_once_with(app.tray)
-            voce, anteprima, _ = app.menu.get_children()
+            voce, anteprima, _, _ = app.menu.get_children()
             self.assertIn("15 min", voce.get_label())
             anteprima.activate()
             self.assertTrue(app.finestra.get_visible())
@@ -91,6 +91,47 @@ class PromemoriaTest(unittest.TestCase):
 
         self.assertEqual(didascalie[:-1], [battuta for _, battuta in ordine])
         self.assertEqual(didascalie[-1], ordine[0][1])
+
+        self.verifica_pausa(app)
+
+    def verifica_pausa(self, app):
+        suono = self.enterContext(patch("bevi_eroe.Gio.Subprocess.new"))
+        app.minuti = 15
+        app.reimposta_timer()
+
+        _, anteprima, pausa, _ = app.menu.get_children()
+        timer_iniziale = app.timer
+        app.fonte_timer().set_ready_time(GLib.get_monotonic_time() + 248_500_000)
+        pausa.activate()
+        self.assertEqual(pausa.get_label(), "Riprendi")
+        self.assertIsNone(app.timer)
+        self.assertIsNone(GLib.MainContext.default().find_source_by_id(timer_iniziale))
+        self.assertIn("Promemoria sospesi", app.tray.get_tooltip_text())
+        self.assertFalse(app.finestra.get_visible())
+
+        anteprima.activate()
+        self.assertTrue(app.finestra.get_visible())
+        app.pulsante.clicked()
+        suono.assert_called_once()
+
+        pausa.activate()
+        self.assertEqual(pausa.get_label(), "Sospendi")
+        self.assertIn("tra 4 min 09 s", app.tray.get_tooltip_text())
+        self.assertNotEqual(app.timer, timer_iniziale)
+        app.fonte_timer().set_ready_time(0)
+        contesto = GLib.MainContext.default()
+        while suono.call_count == 1 and contesto.pending():
+            contesto.iteration(False)
+        self.assertEqual(suono.call_count, 2)
+        app.aggiorna_tooltip()
+        self.assertIn("tra 15 min 00 s", app.tray.get_tooltip_text())
+
+        pausa.activate()
+        app.minuti = 7
+        app.reimposta_timer()
+        self.assertIsNone(app.timer)
+        pausa.activate()
+        self.assertIn("tra 7 min 00 s", app.tray.get_tooltip_text())
 
 
 if __name__ == "__main__":

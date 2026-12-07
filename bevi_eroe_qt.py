@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
 
 from promemoria import (
     MASSIMO_MINUTI, MILLISECONDI_AL_MINUTO, RADICE, RISORSE, leggi_intervallo, prossima_vignetta,
-    tooltip_prossima_bevuta,
+    TOOLTIP_SOSPESO, tooltip_prossima_bevuta,
 )
 
 
@@ -60,6 +60,7 @@ class Promemoria:
         self.vignette_rimanenti = []
         self.ultima_vignetta = None
         self.dialogo = None
+        self.sospeso = False
         self.icona = QIcon(str(RISORSE / "goccia-tray.png"))
 
         self.finestra = QDialog(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
@@ -104,6 +105,7 @@ class Promemoria:
         self.menu.setWindowFlag(Qt.WindowType.FramelessWindowHint)
         self.voce_intervallo = self.menu.addAction("", self.modifica_intervallo)
         self.menu.addAction("Mostra vignetta", self.avvisa)
+        self.voce_pausa = self.menu.addAction("Sospendi", self.sospendi_o_riprendi)
         self.menu.addAction("Esci", QApplication.quit)
         self.tray = QSystemTrayIcon(self.icona)
         self.tray.setContextMenu(self.menu)
@@ -152,10 +154,26 @@ class Promemoria:
     def reimposta_timer(self):
         self.voce_intervallo.setText(f"Intervallo · {self.minuti} min…")
         self.tempo_rimanente = self.minuti * MILLISECONDI_AL_MINUTO
-        self.attendi()
+        if not self.sospeso:
+            self.attendi()
+        self.aggiorna_tooltip()
+
+    def sospendi_o_riprendi(self):
+        if self.sospeso:
+            self.sospeso = False
+            self.attendi()
+            self.voce_pausa.setText("Sospendi")
+        else:
+            self.tempo_rimanente += max(0, self.timer.remainingTime())
+            self.sospeso = True
+            self.timer.stop()
+            self.voce_pausa.setText("Riprendi")
         self.aggiorna_tooltip()
 
     def aggiorna_tooltip(self):
+        if self.sospeso:
+            self.tray.setToolTip(TOOLTIP_SOSPESO)
+            return
         millisecondi = self.tempo_rimanente + max(0, self.timer.remainingTime())
         secondi = (millisecondi + 999) // 1000
         self.tray.setToolTip(tooltip_prossima_bevuta(secondi))
@@ -166,6 +184,8 @@ class Promemoria:
         self.timer.start(durata)
 
     def scadenza(self):
+        if self.sospeso:
+            return
         if self.tempo_rimanente:
             self.attendi()
         else:

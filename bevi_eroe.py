@@ -6,7 +6,7 @@ import gi
 
 from promemoria import (
     MASSIMO_MINUTI, MILLISECONDI_AL_MINUTO, RISORSE, leggi_intervallo, prossima_vignetta,
-    tooltip_prossima_bevuta,
+    TOOLTIP_SOSPESO, tooltip_prossima_bevuta,
 )
 
 gi.require_version("GdkPixbuf", "2.0")
@@ -51,6 +51,7 @@ class Promemoria(Gtk.Application):
         self.vignette_rimanenti = []
         self.ultima_vignetta = None
         self.timer = None
+        self.microsecondi_in_pausa = None
         self.minuti = leggi_intervallo(PREFERENZE)
 
     def do_activate(self):
@@ -100,9 +101,11 @@ class Promemoria(Gtk.Application):
         self.voce_intervallo.connect("activate", self.modifica_intervallo)
         prova = Gtk.MenuItem(label="Mostra vignetta")
         prova.connect("activate", self.avvisa)
+        self.voce_pausa = Gtk.MenuItem(label="Sospendi")
+        self.voce_pausa.connect("activate", self.sospendi_o_riprendi)
         esci = Gtk.MenuItem(label="Esci")
         esci.connect("activate", lambda _: self.quit())
-        for voce in (self.voce_intervallo, prova, esci):
+        for voce in (self.voce_intervallo, prova, self.voce_pausa, esci):
             self.menu.append(voce)
         self.menu.show_all()
         self.reimposta_timer()
@@ -156,18 +159,49 @@ class Promemoria(Gtk.Application):
         dialogo.destroy()
         self.dialogo = None
 
-    def reimposta_timer(self):
+    def ferma_timer(self):
         if self.timer is not None:
             GLib.source_remove(self.timer)
+            self.timer = None
+
+    def avvia_timer(self):
         self.timer = GLib.timeout_add(self.minuti * MILLISECONDI_AL_MINUTO, self.avvisa)
+
+    def reimposta_timer(self):
+        self.ferma_timer()
+        if self.microsecondi_in_pausa is None:
+            self.avvia_timer()
+        else:
+            self.microsecondi_in_pausa = self.minuti * MILLISECONDI_AL_MINUTO * 1000
         self.voce_intervallo.set_label(f"Intervallo · {self.minuti} min…")
         self.aggiorna_tooltip()
 
+    def fonte_timer(self):
+        return GLib.MainContext.default().find_source_by_id(self.timer)
+
+    def sospendi_o_riprendi(self, _voce):
+        if self.microsecondi_in_pausa is None:
+            self.microsecondi_in_pausa = max(0, self.fonte_timer().get_ready_time()
+                                               - GLib.get_monotonic_time())
+            self.ferma_timer()
+            self.voce_pausa.set_label("Riprendi")
+        else:
+            self.avvia_timer()
+            # Solo la prima scadenza usa il tempo congelato.
+            self.fonte_timer().set_ready_time(
+                GLib.get_monotonic_time() + self.microsecondi_in_pausa
+            )
+            self.microsecondi_in_pausa = None
+            self.voce_pausa.set_label("Sospendi")
+        self.aggiorna_tooltip()
+
     def aggiorna_tooltip(self):
-        fonte = GLib.MainContext.default().find_source_by_id(self.timer)
-        microsecondi = fonte.get_ready_time() - GLib.get_monotonic_time()
-        secondi = (microsecondi + 999_999) // 1_000_000
-        self.tray.set_tooltip_text(tooltip_prossima_bevuta(secondi))
+        if self.microsecondi_in_pausa is not None:
+            self.tray.set_tooltip_text(TOOLTIP_SOSPESO)
+        else:
+            microsecondi = self.fonte_timer().get_ready_time() - GLib.get_monotonic_time()
+            secondi = (microsecondi + 999_999) // 1_000_000
+            self.tray.set_tooltip_text(tooltip_prossima_bevuta(secondi))
         return GLib.SOURCE_CONTINUE
 
     def avvisa(self, _voce=None):

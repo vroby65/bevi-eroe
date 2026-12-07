@@ -6,6 +6,7 @@ RADICE = Path(__file__).resolve().parent
 RISORSE = RADICE / "illustrazioni"
 MILLISECONDI_AL_MINUTO = 60 * 1000
 MASSIMO_MINUTI = (2**32 - 1) // MILLISECONDI_AL_MINUTO
+TOOLTIP_SOSPESO = "Bevi, eroe! · Promemoria sospesi"
 VIGNETTE = (
     ("gatto.png", "Obiezione! Quel bicchiere è ancora pieno."),
     ("cactus.png", "Bevo anche io. E sono un cactus!"),

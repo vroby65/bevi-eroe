@@ -30,7 +30,8 @@ La beta si avvia manualmente. Se usi già l’edizione X11, chiudila dal menu de
 ### Cosa provare
 
 1. Apri **Mostra vignetta** dal menu della goccia. Controlla che l’illustrazione e la battuta siano leggibili, ascolta il suono e chiudi il promemoria con **ok bevo**.
-2. Imposta un intervallo di **1 minuto** e aspetta il promemoria. Chiudi l’app con **Esci**, riaprila e verifica che abbia ricordato l’intervallo.
+2. Dal menu scegli **Sospendi**: passa da «Prossima bevuta» a «Promemoria sospesi». Con **Riprendi** torna il conto alla rovescia.
+3. Imposta un intervallo di **1 minuto** e aspetta il promemoria. Chiudi l’app con **Esci**, riaprila e verifica che abbia ricordato l’intervallo.
 
 Se trovi un problema, [apri una segnalazione su GitHub](https://github.com/vroby65/bevi-eroe/issues/new). Indica la versione di Bevi, eroe!, il sistema operativo e, su Linux, l’ambiente desktop. Aggiungi i passaggi per riprodurlo e, se serve, una schermata.
 
@@ -51,7 +52,8 @@ Lo script usa `sudo` per installare eventuali dipendenze di sistema e installa l
 Fai clic sulla goccia nell’area di notifica.
 
 - **Intervallo** cambia il tempo tra un sorso e l’altro e ricorda la tua scelta.
-- **Mostra vignetta** chiama subito un rinforzo.
+- **Sospendi / Riprendi** ferma i promemoria automatici senza chiudere l’app e riparte dal tempo che mancava. Se cambi l’intervallo durante la pausa, alla ripresa parte un conto alla rovescia nuovo. La pausa vale fino a quando chiudi l’app.
+- **Mostra vignetta** chiama subito un rinforzo, anche in pausa.
 - **Esci** manda la goccia a riposo.
 
 Quando arriva il promemoria, prendi il bicchiere e premi **ok bevo** per chiudere la vignetta. Nessuno ti interroga. A parte il gatto, forse.

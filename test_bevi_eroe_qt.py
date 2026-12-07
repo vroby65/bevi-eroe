@@ -129,5 +129,39 @@ class PromemoriaQtTest(unittest.TestCase):
         self.assertIn("Prossima bevuta tra 15 min 00 s", self.app.tray.toolTip())
 
 
+    def test_sospendi_e_riprendi_senza_bloccare_la_vignetta_manuale(self):
+        intervallo, anteprima, pausa, _ = self.app.menu.actions()
+        self.assertIs(pausa, self.app.voce_pausa)
+        with patch.object(self.app.timer, "remainingTime", return_value=248_500):
+            pausa.trigger()
+        self.assertEqual(pausa.text(), "Riprendi")
+        self.assertFalse(self.app.timer.isActive())
+        self.assertIn("Promemoria sospesi", self.app.tray.toolTip())
+        self.app.timer.timeout.emit()
+        self.assertFalse(self.app.finestra.isVisible())
+        self.suono.assert_not_called()
+
+        anteprima.trigger()
+        self.assertTrue(self.app.finestra.isVisible())
+        self.suono.assert_called_once()
+        self.app.pulsante.click()
+        pausa.trigger()
+        self.assertEqual(pausa.text(), "Sospendi")
+        self.assertEqual(self.app.timer.interval(), 248_500)
+        self.assertIn("tra 4 min 09 s", self.app.tray.toolTip())
+        self.app.timer.timeout.emit()
+        self.assertEqual(self.app.timer.interval(), 15 * 60 * 1000)
+        self.assertEqual(self.suono.call_count, 2)
+
+        pausa.trigger()
+        intervallo.trigger()
+        self.app.dialogo.setIntValue(7)
+        self.app.dialogo.accept()
+        self.assertFalse(self.app.timer.isActive())
+        self.assertEqual(self.preferenze.read_text(encoding="utf-8"), "7\n")
+        pausa.trigger()
+        self.assertEqual(self.app.timer.interval(), 7 * 60 * 1000)
+
+
 if __name__ == "__main__":
     unittest.main()
